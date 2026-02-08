@@ -84,7 +84,7 @@ Direct technical comparison with injection-based solutions (hooking):
    bash Linux.sh
    ```
 
-> **After the reset:** Open Cursor and create a new account with a **new email** or log in to a different account..
+> **After the reset:** Open Cursor and create a new account with a **new email**.
 
 ---
 
@@ -121,20 +121,20 @@ This happens for one of two reasons:
 </details>
 
 <details>
-<summary><strong>🔻 Does it work on Mac or Linux?</strong></summary>
+<summary><strong>🔻 Am I at risk of being banned?</strong></summary>
 <br>
-<strong>Yes!</strong> This Ultimate version is multi-platform. On macOS and Linux, the script uses Python (native) to regenerate IDs and clean system-specific folders.
+<strong>Yes!</strong> No, unlike unstable scripts that inject code into the program's core, this tool only acts on configuration and registry files, therefore it is undetectable.
 </details>
 
 ---
 
 ### ☢️ Troubleshooting (Hard Reset)
 
-If the block persists, use the tools in the `tools/` folder.
+If the problem persists or you have any other issues, use the tools in the `tools/` folder.
 * **Windows:** Run `tools/hard_reset_cursor_win.ps1`
 * **Mac/Linux:** Run `bash tools/hard_reset_cursor.sh`
 
-> ⚠️ **Warning:** Hard Reset wipes all extensions and local history to simulate a brand new PC.
+> ⚠️ **Warning:** A full reset erases all extensions and local history to simulate a new computer. Remember to back up your files.
 
 ---
 
@@ -146,8 +146,9 @@ If the block persists, use the tools in the `tools/` folder.
 
 ## 📝 Changelog
 
-* **v2.0.0** - Added full support for macOS and Linux.
-* **v1.5.0** - Improved `blob_storage` cleaning.
+* **v2.0.0** - Quality of life improvement
+* **v1.5.0** - Added full support for macOS and Linux.
+* **v1.2.0** - Improved cleanup of `blob_storage`.
 * **v1.0.0** - Initial release.
 
 ---

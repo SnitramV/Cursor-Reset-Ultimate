@@ -84,7 +84,7 @@ graph TD
    bash Linux.sh
    ```
 
-> **重置后：** 打开光标并使用**新的电子邮件地址**注册新账号，或者登录其他账号。
+> **重置后：** 打开光标并使用**新的电子邮件地址**注册新账号。
 
 ---
 
@@ -121,20 +121,20 @@ Cursor-Reset-Ultimate/
 </details>
 
 <details>
-<summary><strong>🔻 支持 Mac 或 Linux 吗？</strong></summary>
+<summary><strong>🔻 我是否有被封禁的风险？</strong></summary>
 <br>
-<strong>支持！</strong> 此终极版本是跨平台的。在 macOS 和 Linux 上，脚本使用 Python (原生) 来重新生成 ID 并清理系统特定的文件夹。
+<strong>支持！</strong> 不，与将代码注入程序核心的不稳定脚本不同，该工具仅作用于配置文件和注册表文件，因此无法被检测到。
 </details>
 
 ---
 
 ### ☢️ 故障排除 (硬重置)
 
-如果封锁仍然存在，请使用 `tools/` 文件夹中的工具。
+如果问题仍然存在或您遇到任何其他问题，请使用 `tools/` 文件夹中的工具。
 * **Windows:** 运行 `tools/hard_reset_cursor_win.ps1`
 * **Mac/Linux:** 运行 `bash tools/hard_reset_cursor.sh`
 
-> ⚠️ **警告:** 硬重置会擦除所有插件和本地历史记录，以模拟一台全新的电脑。
+> ⚠️ **警告:** 完全重置会清除所有扩展程序和本地历史记录，模拟一台新电脑的状态。请务必备份您的文件。
 
 ---
 
@@ -146,9 +146,10 @@ Cursor-Reset-Ultimate/
 
 ## 📝 更新日志 (Changelog)
 
-* **v2.0.0** - 添加对 macOS 和 Linux 的全面支持。
-* **v1.5.0** - 改进 `blob_storage` 清理。
-* **v1.0.0** - 初始发布。
+* **v2.0.0** - 提升用户体验
+* **v1.5.0** - 新增对 macOS 和 Linux 的全面支持。
+* **v1.2.0** - 改进了 `blob_storage` 的清理工作。
+* **v1.0.0** - 初始版本发布。
 
 ---
 

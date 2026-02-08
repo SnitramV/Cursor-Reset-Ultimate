@@ -84,7 +84,7 @@ Comparação técnica direta com soluções baseadas em injeção (hooking):
    bash Linux.sh
    ```
 
-> **Após o reset:** Abra o Cursor e crie uma nova conta com um **novo e-mail** ou logue em uma conta diferente.
+> **Após o reset:** Abra o Cursor e crie uma nova conta com um **novo e-mail**.
 
 ---
 
@@ -121,20 +121,20 @@ Isso acontece por um de dois motivos:
 </details>
 
 <details>
-<summary><strong>🔻 Funciona no Mac ou Linux?</strong></summary>
+<summary><strong>🔻 Corro o risco de ser banido?</strong></summary>
 <br>
-<strong>Sim!</strong> Esta versão Ultimate é multiplataforma. No macOS e Linux, o script utiliza Python (nativo) para regenerar IDs e limpar pastas específicas de cada sistema.
+<strong>Sim!</strong> Não, diferente de scripts instáveis que injetam código no núcleo do programa, esta ferramenta atua **apenas nos ficheiros de configuração e registo, portanto é indetectável.
 </details>
 
 ---
 
 ### ☢️ Solução de Problemas (Hard Reset)
 
-Se o bloqueio persistir, use as ferramentas da pasta `tools/`.
+Se o bloqueio persistir ou tiver algum outro problema, use as ferramentas da pasta `tools/`.
 * **Windows:** Execute `tools/hard_reset_cursor_win.ps1`
 * **Mac/Linux:** Execute `bash tools/hard_reset_cursor.sh`
 
-> ⚠️ **Atenção:** O Hard Reset apaga todas as extensões e histórico local para simular um PC novo.
+> ⚠️ **Atenção:** Uma reinicialização completa apaga todas as extensões e o histórico local para simular um novo computador. Lembre-se de fazer backup dos seus arquivos.
 
 ---
 
@@ -146,8 +146,9 @@ Se o bloqueio persistir, use as ferramentas da pasta `tools/`.
 
 ## 📝 Changelog
 
-* **v2.0.0** - Adicionado suporte total para macOS e Linux.
-* **v1.5.0** - Melhoria na limpeza de `blob_storage`.
+* **v2.0.0** - Melhoria de qualidade de vida
+* **v1.5.0** - Adicionado suporte total para macOS e Linux.
+* **v1.2.0** - Melhoria na limpeza de `blob_storage`.
 * **v1.0.0** - Lançamento inicial.
 
 ---
