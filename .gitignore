@@ -1,0 +1,6 @@
+# .gitignore
+.DS_Store
+Thumbs.db
+*.log
+.cursor_backup_safe/
+.cursor_ids.json
