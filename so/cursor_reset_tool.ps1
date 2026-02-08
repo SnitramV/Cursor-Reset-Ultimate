@@ -1,175 +1,188 @@
-# =============================================================================
-# CURSOR ID RESET - VERSÃO ULTIMATE 
-# =============================================================================
-# Funcionalidades:
-# 1. Fecha o Cursor de forma segura.
-# 2. Preserva configurações, atalhos, snippets E EXTENSÕES.
-# 3. Limpa rastreadores e altera a identidade da máquina.
-# 4. Gera novos IDs de telemetria num formato indetectável.
+﻿# =============================================================================
+# CURSOR RESET TOOL - CYBERPUNK EDITION (v3.0)
 # =============================================================================
 
-# --- BLOCO DE SEGURANÇA (Garante Admin) ---
+# --- 0. VERIFICAÇÃO DE ADMIN ---
 $CurrentPrincipal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $CurrentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    Write-Host "ERRO: O script precisa de permissão de Administrador." -ForegroundColor Red
-    Write-Host "Por favor, use o Start.bat ou execute como Admin." -ForegroundColor Yellow
-    Read-Host "Pressione Enter para sair"
+    Write-Host "`n [!] ERRO: O script precisa de permissão de Administrador." -ForegroundColor Red
+    Write-Host "     Por favor, execute o 'Win.bat' como Administrador." -ForegroundColor Yellow
+    Read-Host "     Pressione Enter para sair..."
     exit
 }
 
-# --- CONFIGURAÇÃO INICIAL ---
+# --- CONFIGURAÇÕES VISUAIS ---
 $ErrorActionPreference = "SilentlyContinue"
-$OutputEncoding = [System.Text.Encoding]::UTF8
+# Força UTF8 para garantir que os caracteres especiais funcionem
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-Set-Location $PSScriptRoot
+$Host.UI.RawUI.WindowTitle = "Cursor Reset Tool :: Ultimate v3.0"
 
-Write-Host "===============================================" -ForegroundColor Cyan
-Write-Host "      CURSOR RESET TOOL - ULTIMATE" -ForegroundColor Cyan
-Write-Host "===============================================" -ForegroundColor Cyan
+# --- FUNÇÕES VISUAIS (A MÁGICA) ---
 
-# --- 1. ENCERRAR PROCESSOS (COM ESPERA INTELIGENTE) ---
-Write-Host "[1/6] Encerrando processos..." -ForegroundColor Yellow
-$Procs = @("Cursor", "cursor", "Cursor Helper", "rg", "node")
-
-foreach ($p in $Procs) {
-    $list = Get-Process -Name $p -ErrorAction SilentlyContinue
-    if ($list) {
-        $list | Stop-Process -Force
-        # Espera ativa até o processo morrer (max 5 segundos)
-        $timeout = 0
-        while ((Get-Process -Name $p -ErrorAction SilentlyContinue) -and $timeout -lt 10) {
-            Start-Sleep -Milliseconds 500
-            $timeout++
-        }
-    }
+function Center-Text {
+    param([string]$Text, [ConsoleColor]$Color = "White")
+    $width = $Host.UI.RawUI.WindowSize.Width
+    $padding = [math]::Max(0, [math]::Floor(($width - $Text.Length) / 2))
+    Write-Host (" " * $padding) -NoNewline
+    Write-Host $Text -ForegroundColor $Color
 }
-Write-Host "   [OK] Processos terminados." -ForegroundColor DarkGray
 
-# --- 2. BACKUP DE PREFERÊNCIAS E EXTENSÕES ---
-Write-Host "[2/6] Protegendo as suas configurações..." -ForegroundColor Yellow
+function Show-Header {
+    Clear-Host
+    Write-Host "`n`n"
+    Center-Text " ██████╗██╗   ██╗██████╗ ███████╗ ██████╗ ██████╗ " "Cyan"
+    Center-Text "██╔════╝██║   ██║██╔══██╗██╔════╝██╔═══██╗██╔══██╗" "Cyan"
+    Center-Text "██║     ██║   ██║██████╔╝███████╗██║   ██║██████╔╝" "Cyan"
+    Center-Text "██║     ██║   ██║██╔══██╗╚════██║██║   ██║██╔══██╗" "Cyan"
+    Center-Text "╚██████╗╚██████╔╝██║  ██║███████║╚██████╔╝██║  ██║" "Cyan"
+    Center-Text " ╚═════╝ ╚═════╝ ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═╝  ╚═╝" "Cyan"
+    Write-Host ""
+    Center-Text ">>> ULTIMATE EDITION v2.0 | BY SNITRAM" "DarkGray"
+    Center-Text "=================================================" "DarkGray"
+    Write-Host "`n"
+}
+
+function Draw-Progress {
+    param([int]$Percent, [string]$Task)
+    # Barra estilo: [||||||||||.....]
+    $barSize = 40
+    $filled = [math]::Round(($Percent / 100) * $barSize)
+    $empty = $barSize - $filled
+    
+    $barFill = "|" * $filled
+    $barEmpty = "." * $empty
+    
+    # Limpa a linha atual e escreve por cima
+    Write-Host -NoNewline "`r     "
+    Write-Host -NoNewline "[" -ForegroundColor DarkGray
+    Write-Host -NoNewline $barFill -ForegroundColor Cyan
+    Write-Host -NoNewline $barEmpty -ForegroundColor DarkGray
+    Write-Host -NoNewline "] " -ForegroundColor DarkGray
+    Write-Host -NoNewline "$Percent% " -ForegroundColor Green
+    Write-Host -NoNewline ":: $Task" -ForegroundColor Gray
+    # Espaços extra para limpar texto antigo se a frase encolher
+    Write-Host -NoNewline "                " 
+}
+
+function Log-Info { param([string]$Msg) Write-Host "`n     [+] $Msg" -ForegroundColor Yellow }
+function Log-Good { param([string]$Msg) Write-Host "`n     [OK] $Msg" -ForegroundColor Green }
+function Log-Bad  { param([string]$Msg) Write-Host "`n     [!!] $Msg" -ForegroundColor Red }
+
+# =============================================================================
+# EXECUÇÃO DO SCRIPT
+# =============================================================================
+
+Show-Header
+Start-Sleep -Seconds 1
+
+# --- FASE 1: PROCESSOS ---
+Log-Info "INICIANDO SEQUÊNCIA DE KILL..."
+$Procs = @("Cursor", "cursor", "Cursor Helper", "rg", "node")
+$total = $Procs.Count
+$i = 0
+foreach ($p in $Procs) {
+    $i++
+    $pct = [int](($i / $total) * 100)
+    Draw-Progress $pct "Parando: $p"
+    Get-Process -Name $p -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Milliseconds 150
+}
+Draw-Progress 100 "Processos Neutralizados."
+Write-Host "" # Quebra linha
+
+# --- FASE 2: BACKUP ---
+Log-Info "CRIANDO COFRE SEGURO..."
 $UserDir = "$env:APPDATA\Cursor\User"
-$ExtensionsDir = "$env:USERPROFILE\.cursor\extensions"
 $BackupDir = "$env:USERPROFILE\.cursor_backup_safe"
-$FilesToSave = @("settings.json", "keybindings.json", "snippets")
+$Files = @("settings.json", "keybindings.json", "snippets")
 
-# Limpa backup antigo se existir
 if (Test-Path $BackupDir) { Remove-Item $BackupDir -Recurse -Force }
 New-Item -Path $BackupDir -ItemType Directory | Out-Null
 
-# Backup de Arquivos de Configuração
-foreach ($file in $FilesToSave) {
-    if (Test-Path "$UserDir\$file") {
-        Copy-Item "$UserDir\$file" "$BackupDir\$file" -Recurse
-        Write-Host "   [BKP] $file salvo." -ForegroundColor DarkGray
-    }
+$count = 0
+foreach ($f in $Files) {
+    $count++
+    $pct = [int](($count / ($Files.Count + 1)) * 100)
+    Draw-Progress $pct "Arquivando: $f"
+    if (Test-Path "$UserDir\$f") { Copy-Item "$UserDir\$f" "$BackupDir\$f" -Recurse }
+    Start-Sleep -Milliseconds 300
 }
 
-# Backup de Extensões (Move para ser rápido)
-if (Test-Path $ExtensionsDir) {
-    Write-Host "   [BKP] Salvando extensões (isso pode demorar um pouco)..." -ForegroundColor Cyan
-    Move-Item $ExtensionsDir "$BackupDir\extensions" -Force
-}
+# Extensões
+Draw-Progress 90 "Migrando Extensões (Aguarde)..."
+$ExtDir = "$env:USERPROFILE\.cursor\extensions"
+if (Test-Path $ExtDir) { Move-Item $ExtDir "$BackupDir\extensions" -Force }
+Draw-Progress 100 "Backup Concluído."
+Write-Host ""
 
-# --- 3. LIMPEZA PROFUNDA (PRESERVANDO WORKSPACES) ---
-Write-Host "[3/6] Limpando caches e identidades..." -ForegroundColor Yellow
-
+# --- FASE 3: LIMPEZA ---
+Log-Info "LIMPANDO RASTROS DIGITAIS..."
 $Targets = @(
     "$env:APPDATA\Cursor\User\globalStorage\state.vscdb",
-    "$env:APPDATA\Cursor\User\globalStorage\state.vscdb.backup",
     "$env:APPDATA\Cursor\machineid",
     "$env:APPDATA\Cursor\logs",
     "$env:APPDATA\Cursor\Code Cache",
-    "$env:APPDATA\Cursor\CachedData",
     "$env:APPDATA\Cursor\blob_storage",
     "$env:APPDATA\Cursor\GPUCache"
 )
-
-foreach ($target in $Targets) {
-    if (Test-Path $target) {
-        Remove-Item $target -Recurse -Force
-        Write-Host "   [LIMPO] $(Split-Path $target -Leaf)" -ForegroundColor DarkGray
-    }
+$tCount = 0
+foreach ($t in $Targets) {
+    $tCount++
+    $pct = [int](($tCount / $Targets.Count) * 100)
+    Draw-Progress $pct "Deletando: $(Split-Path $t -Leaf)"
+    if (Test-Path $t) { Remove-Item $t -Recurse -Force }
+    Start-Sleep -Milliseconds 100
 }
+Draw-Progress 100 "Limpeza Efetuada."
+Write-Host ""
 
-# --- 4. ALTERAR REGISTRO WINDOWS ---
-Write-Host "[4/6] Gerando nova identidade Windows..." -ForegroundColor Magenta
-$RegPath = "HKLM:\SOFTWARE\Microsoft\Cryptography"
-$NewGuid = [System.Guid]::NewGuid().ToString()
+# --- FASE 4: IDENTIDADE ---
+Log-Info "REESCREVENDO IDENTIDADE DO SISTEMA..."
+$Reg = "HKLM:\SOFTWARE\Microsoft\Cryptography"
+$Guid = [System.Guid]::NewGuid().ToString()
 try {
-    Set-ItemProperty -Path $RegPath -Name "MachineGuid" -Value $NewGuid
-    Write-Host "   [OK] GUID: $NewGuid" -ForegroundColor Green
+    Set-ItemProperty -Path $Reg -Name "MachineGuid" -Value $Guid
+    Log-Good "Novo MachineGuid: $Guid"
 } catch {
-    Write-Host "   [ERRO] Falha no Registo (Ignoravel se o resto funcionar)" -ForegroundColor Red
+    Log-Bad "Erro de Permissão no Registo (Ignorável)"
 }
 
-# --- 5. CIRURGIA NO STORAGE.JSON ---
-Write-Host "[5/6] Injetando novos IDs no Cursor..." -ForegroundColor Yellow
-
-# Função melhorada para gerar Hex (mais rápida e aleatória)
-function Get-RandomHex { param($length) return -join ((1..$length) | ForEach-Object { "{0:x}" -f (Get-Random -Max 16) }) }
-
+# --- FASE 5: STORAGE.JSON ---
+Log-Info "INJETANDO TELEMETRIA FALSA..."
+function Get-Hex { param($L) return -join ((1..$L) | ForEach-Object { "{0:x}" -f (Get-Random -Max 16) }) }
 $NewIDs = @{
-    # IDs devem ser lowercase
-    machineId = (Get-RandomHex 64).ToLower();
-    macMachineId = (Get-RandomHex 64).ToLower();
+    machineId = (Get-Hex 64).ToLower();
+    macMachineId = (Get-Hex 64).ToLower();
     devDeviceId = [System.Guid]::NewGuid().ToString().ToLower();
-    # sqmId DEVE ter chaves {} e ser UPPERCASE para parecer nativo da Microsoft
     sqmId = "{" + [System.Guid]::NewGuid().ToString().ToUpper() + "}";
     telemetryLevel = "off"
 }
+$SFile = "$env:APPDATA\Cursor\User\globalStorage\storage.json"
+$GSDir = "$env:APPDATA\Cursor\User\globalStorage"
 
-$StorageFile = "$env:APPDATA\Cursor\User\globalStorage\storage.json"
-$Success = $false
+if (!(Test-Path $GSDir)) { New-Item -Path $GSDir -ItemType Directory | Out-Null }
+@{ telemetry = $NewIDs } | ConvertTo-Json | Set-Content $SFile -Encoding UTF8
+Log-Good "IDs Blindados Injetados."
 
-if (Test-Path $StorageFile) {
-    try {
-        $content = Get-Content $StorageFile -Raw -Encoding UTF8
-        if (-not [string]::IsNullOrWhiteSpace($content)) {
-            $json = $content | ConvertFrom-Json
-            if (-not $json.telemetry) { $json | Add-Member -Name "telemetry" -Value @{} -MemberType NoteProperty }
-            
-            # Atualiza IDs mantendo o resto das configurações
-            foreach ($key in $NewIDs.Keys) {
-                $json.telemetry | Add-Member -Name $key -Value $NewIDs[$key] -MemberType NoteProperty -Force
-            }
-
-            $json | ConvertTo-Json -Depth 10 | Set-Content $StorageFile -Encoding UTF8
-            Write-Host "   [SUCESSO] storage.json atualizado cirurgicamente." -ForegroundColor Green
-            $Success = $true
-        }
-    } catch { Write-Host "   [AVISO] JSON invalido, recriando..." -ForegroundColor DarkGray }
-}
-
-if (-not $Success) {
-    $GlobalStorageDir = "$env:APPDATA\Cursor\User\globalStorage"
-    if (!(Test-Path $GlobalStorageDir)) { New-Item -Path $GlobalStorageDir -ItemType Directory | Out-Null }
-    @{ telemetry = $NewIDs } | ConvertTo-Json | Set-Content $StorageFile -Encoding UTF8
-    Write-Host "   [NOVO] storage.json criado do zero." -ForegroundColor Green
-}
-
-# --- 6. RESTAURO E FINALIZAÇÃO ---
-Write-Host "[6/6] Restaurando ambiente..." -ForegroundColor Yellow
-
-# Restaura Configurações
+# --- FASE 6: RESTAURO ---
+Log-Info "RESTAURANDO AMBIENTE..."
 if (Test-Path $BackupDir) {
     Copy-Item "$BackupDir\*" "$UserDir" -Recurse -Force -ErrorAction SilentlyContinue
-}
-
-# Restaura Extensões
-if (Test-Path "$BackupDir\extensions") {
-    Write-Host "   [REST] Restaurando extensões..." -ForegroundColor Cyan
-    # Garante que a pasta destino existe ou está limpa
-    if (Test-Path "$env:USERPROFILE\.cursor\extensions") { 
-        Remove-Item "$env:USERPROFILE\.cursor\extensions" -Recurse -Force 
+    if (Test-Path "$BackupDir\extensions") {
+        if (Test-Path "$ExtDir") { Remove-Item "$ExtDir" -Recurse -Force }
+        Move-Item "$BackupDir\extensions" "$ExtDir" -Force
     }
-    Move-Item "$BackupDir\extensions" "$env:USERPROFILE\.cursor\extensions" -Force
+    Remove-Item $BackupDir -Recurse -Force
+    Log-Good "Configurações restauradas com sucesso."
 }
 
-# Limpeza final do backup
-if (Test-Path $BackupDir) { Remove-Item $BackupDir -Recurse -Force }
-
-Write-Host ""
-Write-Host "   CONCLUIDO! AGORA É SÓ ABRIR O CURSOR." -ForegroundColor Green -BackgroundColor Black
-Write-Host "   (Lembre-se de logar em uma conta nova)" -ForegroundColor Gray
-Write-Host ""
-Read-Host "Pressione Enter para fechar..."
+# --- FIM ---
+Write-Host "`n"
+Center-Text "=============================================" "DarkGray"
+Center-Text "         RESET CONCLUÍDO COM SUCESSO         " "Green"
+Center-Text "=============================================" "DarkGray"
+Write-Host "`n"
+Write-Host "     1. Abra o Cursor." -ForegroundColor Gray
+Write-Host "     2. Crie uma NOVA CONTA (Não use a antiga)." -ForegroundColor Gray
+Write-Host "`n"
+Read-Host "     Pressione Enter para fechar..."
