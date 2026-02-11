@@ -115,25 +115,44 @@ if (Test-Path $ExtDir) { Move-Item $ExtDir "$BackupDir\extensions" -Force }
 Draw-Progress 100 "Backup Concluído."
 Write-Host ""
 
-# --- FASE 3: LIMPEZA ---
-Log-Info "LIMPANDO RASTROS DIGITAIS..."
-$Targets = @(
-    "$env:APPDATA\Cursor\User\globalStorage\state.vscdb",
-    "$env:APPDATA\Cursor\machineid",
-    "$env:APPDATA\Cursor\logs",
-    "$env:APPDATA\Cursor\Code Cache",
-    "$env:APPDATA\Cursor\blob_storage",
-    "$env:APPDATA\Cursor\GPUCache"
-)
-$tCount = 0
-foreach ($t in $Targets) {
-    $tCount++
-    $pct = [int](($tCount / $Targets.Count) * 100)
-    Draw-Progress $pct "Deletando: $(Split-Path $t -Leaf)"
-    if (Test-Path $t) { Remove-Item $t -Recurse -Force }
-    Start-Sleep -Milliseconds 100
+# --- FASE 3: LIMPEZA PROFUNDA (FIX CHAT LOADING) ---
+Log-Info "LIMPANDO CACHES E WORKSPACES..."
+
+# 1. Limpeza Prioritária (Garante que o Chat volte a funcionar)
+# Apaga diretamente o culpado sem depender de loops complexos
+$ChatBugFolder = "$env:APPDATA\Cursor\User\workspaceStorage"
+if (Test-Path $ChatBugFolder) {
+    Remove-Item $ChatBugFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
-Draw-Progress 100 "Limpeza Efetuada."
+
+# 2. Limpeza Geral (Outros lixos)
+$Trash = @(
+    "$env:APPDATA\Cursor\User\globalStorage",
+    "$env:APPDATA\Cursor\User\History",
+    "$env:APPDATA\Cursor\Code Cache",
+    "$env:APPDATA\Cursor\GPUCache",
+    "$env:APPDATA\Cursor\logs",
+    "$env:APPDATA\Cursor\blob_storage",
+    "$env:APPDATA\Cursor\machineid"
+)
+
+$i = 0
+foreach ($item in $Trash) {
+    $i++
+    # Calcula porcentagem visual
+    $pct = [int](($i / $Trash.Count) * 100)
+    
+    # Nome simples para não quebrar o visual
+    $name = Split-Path $item -Leaf
+    Draw-Progress $pct "Limpando: $name"
+    
+    if (Test-Path $item) {
+        Remove-Item $item -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Start-Sleep -Milliseconds 50
+}
+
+Draw-Progress 100 "Limpeza Completa."
 Write-Host ""
 
 # --- FASE 4: IDENTIDADE ---
@@ -164,16 +183,53 @@ if (!(Test-Path $GSDir)) { New-Item -Path $GSDir -ItemType Directory | Out-Null 
 @{ telemetry = $NewIDs } | ConvertTo-Json | Set-Content $SFile -Encoding UTF8
 Log-Good "IDs Blindados Injetados."
 
-# --- FASE 6: RESTAURO ---
+# --- FASE 6: RESTAURO INTELIGENTE ---
 Log-Info "RESTAURANDO AMBIENTE..."
+
 if (Test-Path $BackupDir) {
-    Copy-Item "$BackupDir\*" "$UserDir" -Recurse -Force -ErrorAction SilentlyContinue
-    if (Test-Path "$BackupDir\extensions") {
-        if (Test-Path "$ExtDir") { Remove-Item "$ExtDir" -Recurse -Force }
-        Move-Item "$BackupDir\extensions" "$ExtDir" -Force
+    if (!(Test-Path $UserDir)) { New-Item -Path $UserDir -ItemType Directory | Out-Null }
+
+    # 1. Inicia o Robocopy em segundo plano (Job)
+    $Job = Start-Job -ScriptBlock {
+        param($Source, $Dest)
+        # /MT:32 = Multi-thread (Rápido) | /NFL /NDL = Silencioso
+        robocopy $Source $Dest /E /MOVE /IS /IT /MT:32 /NFL /NDL /NJH /NJS
+    } -ArgumentList $BackupDir, $UserDir
+
+    # 2. Inicia o cronômetro
+    $StopWatch = [System.Diagnostics.Stopwatch]::StartNew()
+    $AlertTriggered = $false
+    $Animation = @("|", "/", "-", "\")
+    $Frame = 0
+
+    # 3. Loop de espera enquanto o Job roda
+    Write-Host "     " -NoNewline
+    while ($Job.State -eq 'Running') {
+        # Exibe um "spinner" girando para mostrar que não travou
+        $Spin = $Animation[$Frame % 4]
+        Write-Host -NoNewline "`b$Spin"
+        $Frame++
+        Start-Sleep -Milliseconds 200
+
+        # Lógica do 1 Minuto
+        if ($StopWatch.Elapsed.TotalSeconds -gt 60 -and -not $AlertTriggered) {
+            Write-Host "`n"
+            Write-Host "     [!] DETECTADA GRANDE QUANTIDADE DE EXTENSÕES" -ForegroundColor Yellow
+            Write-Host "         O processo já dura mais de 1 minuto." -ForegroundColor Yellow
+            Write-Host "         Não feche a janela! O Robocopy continua trabalhando..." -ForegroundColor Gray
+            Write-Host "         Aguardando término... " -NoNewline
+            $AlertTriggered = $true
+        }
     }
-    Remove-Item $BackupDir -Recurse -Force
-    Log-Good "Configurações restauradas com sucesso."
+    
+    # 4. Finalização
+    Receive-Job $Job | Out-Null # Recebe o resultado para limpar a memória
+    Remove-Job $Job
+    Write-Host "`bOK" -ForegroundColor Green # Substitui o spinner por OK
+
+    # Garante limpeza final
+    Remove-Item $BackupDir -Recurse -Force -ErrorAction SilentlyContinue
+    Log-Good "Ambiente restaurado com sucesso."
 }
 
 # --- FIM ---
